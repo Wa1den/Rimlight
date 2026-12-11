@@ -158,8 +158,12 @@ dotnet publish src/Rimlight -c Release -r win-x64 --self-contained false -p:Publ
 протокола.
 
 Галка **«Проверять обновления при запуске»** в разделе «О программе» по умолчанию
-выключена: это единственное обращение программы в сеть, и наружу уходит только номер
-текущей версии.
+выключена: это единственное обращение программы в сеть без вашего действия, и наружу уходит
+только номер текущей версии. Если вышла новая версия, кнопка в окне показывает заметки к
+релизу и по «Установить и перезапустить» скачивает `Rimlight.exe`, сверяет его с
+контрольной суммой релиза и ставит на место старого. Путь к программе не меняется, поэтому
+автозапуск остаётся прежним. Если новая версия не запустилась за 15 секунд, возвращается
+прежний файл и работа продолжается на нём.
 
 Для проверки на настоящем кадре в `pics/Rainbow.jpg` лежит изображение с насыщенными
 цветами во всех частях кадра. Установленное фоном рабочего стола, оно показывает
@@ -442,8 +446,12 @@ values, leaving the monitor, the protocol and port, the strip layout, the langua
 window position and the other protocol's settings alone.
 
 The **Check for updates at startup** box in the About section is off by default: it is the
-only request the program makes outside the machine, and the only thing sent out is the
-current version number.
+only request the program makes outside the machine without being asked, and the only thing
+sent out is the current version number. When a new version is out, a button in the window
+shows the release notes, and **Install and restart** downloads `Rimlight.exe`, checks it
+against the release checksum and puts it in place of the old one. The program path stays
+the same, so autostart is unaffected. If the new version has not started within 15 seconds,
+the previous file is put back and the program carries on with it.
 
 For a check against a real frame, `pics/Rainbow.jpg` is an image with saturated colours
 in every part of the frame. Set as the desktop background, it shows the whole layout at

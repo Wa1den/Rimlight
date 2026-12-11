@@ -252,6 +252,11 @@ public partial class MainWindow : Window
                 Close();
             };
 
+            // Окно собрано и порт открыт: старая копия, если она ждёт, может уходить.
+            int? updatedFrom = Updater.StartedBy();
+            if (updatedFrom is int oldPid) Updater.ReportIn(oldPid);
+            Updater.Tidy(updatedFrom);
+
             // after the engine, and not awaited: a slow answer from GitHub must not hold
             // up the strip lighting
             if (_cfg.CheckUpdates) _ = AnnounceUpdateAsync();
@@ -277,6 +282,7 @@ public partial class MainWindow : Window
         // hidden for this session only - nothing is written down, so the next start says
         // it again if the release is still newer
         UpdateClose.Click += (_, _) => UpdateCard.Visibility = Visibility.Collapsed;
+        UpdateButton.Click += (_, _) => OpenUpdateWindow();
 
         _ui.Tick += (_, _) => RefreshUi();
         _ui.Start();
@@ -305,15 +311,7 @@ public partial class MainWindow : Window
                 return;
             }
 
-            // Window geometry is not a setting the user is editing, so it persists on its
-            // own - written onto the last applied config so pending edits stay discarded.
-            SaveWindowGeometry();
-            _saved.WindowWidth = _cfg.WindowWidth;
-            _saved.WindowHeight = _cfg.WindowHeight;
-            _saved.WindowLeft = _cfg.WindowLeft;
-            _saved.WindowTop = _cfg.WindowTop;
-            _saved.WindowMaximized = _cfg.WindowMaximized;
-            _saved.Save();
+            SaveOnExit();
             _overlay?.Close();
             if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
             Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
@@ -328,6 +326,21 @@ public partial class MainWindow : Window
                     Loc.P("не удалось запустить новую копию", "could not start a new copy"));
             }
         };
+    }
+
+    /// <summary>
+    /// Window geometry is not a setting the user is editing, so it persists on its own -
+    /// written onto the last applied config so pending edits stay discarded.
+    /// </summary>
+    void SaveOnExit()
+    {
+        SaveWindowGeometry();
+        _saved.WindowWidth = _cfg.WindowWidth;
+        _saved.WindowHeight = _cfg.WindowHeight;
+        _saved.WindowLeft = _cfg.WindowLeft;
+        _saved.WindowTop = _cfg.WindowTop;
+        _saved.WindowMaximized = _cfg.WindowMaximized;
+        _saved.Save();
     }
 
     void ApplyPowerState(PowerState state)
@@ -1852,7 +1865,7 @@ public partial class MainWindow : Window
         return t;
     }
 
-    static void OpenUrl(string url)
+    internal static void OpenUrl(string url)
     {
         try
         {
@@ -1954,7 +1967,13 @@ public partial class MainWindow : Window
 
     // ---- updates ------------------------------------------------------------
 
-    string? _updateUrl;
+    Release? _release;
+
+    /// <summary>Why the last install did not take, shown again when the window is reopened.</summary>
+    string? _updateError;
+
+    static Version CurrentVersion =>
+        System.Reflection.Assembly.GetExecutingAssembly().GetName().Version ?? new Version(1, 0, 0);
 
     /// <summary>
     /// Says once, on the way in, that a newer release exists. Silent otherwise - including
@@ -1965,14 +1984,11 @@ public partial class MainWindow : Window
     /// </summary>
     async System.Threading.Tasks.Task AnnounceUpdateAsync()
     {
-        var current = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version
-                      ?? new Version(1, 0, 0);
-
-        var found = await UpdateCheck.FindNewerAsync(current);
+        var found = await UpdateCheck.FindNewerAsync(CurrentVersion);
         if (found == null) return;
 
-        _updateUrl = found.Value.Url;
-        string text = string.Format(Loc.T("update.available"), found.Value.Version.ToString(3));
+        _release = found;
+        string text = string.Format(Loc.T("update.available"), found.Version.ToString(3));
         ProbeLog.Log(Loc.P("обновление", "update"), text);
 
         // With the tray in use the window may not be on screen at all, so the notice also
@@ -1985,14 +2001,8 @@ public partial class MainWindow : Window
             _tray.ShowBalloonTip(10000, "Rimlight", text, System.Windows.Forms.ToolTipIcon.Info);
         }
 
-        UpdateText.Inlines.Clear();
-        UpdateText.Inlines.Add(text + " ");
-
-        var link = new System.Windows.Documents.Hyperlink(
-            new System.Windows.Documents.Run(Loc.T("update.open")));
-        StyleLink(link);
-        link.Click += (_, _) => OpenUpdatePage();
-        UpdateText.Inlines.Add(link);
+        ShowUpdateCard(text);
+        UpdateButton.Content = Loc.T("update.details");
 
         // the button's own font is the icon set, which has no letters in it - the popup
         // inherits that font unless it is told otherwise, the same trap as HelpIcon
@@ -2005,11 +2015,70 @@ public partial class MainWindow : Window
         UpdateCard.Visibility = Visibility.Visible;
     }
 
-    void OnUpdateBalloonClicked(object? sender, EventArgs e) => OpenUpdatePage();
-
-    void OpenUpdatePage()
+    void ShowUpdateCard(string text, bool warn = false)
     {
-        if (_updateUrl != null) OpenUrl(_updateUrl);
+        UpdateText.Text = text;
+        UpdateText.Foreground = Res(warn ? "Warn" : "Fg");
+    }
+
+    void OnUpdateBalloonClicked(object? sender, EventArgs e)
+    {
+        RestoreFromTray();
+        OpenUpdateWindow();
+    }
+
+    /// <summary>The notes and the install button; the install itself runs from here.</summary>
+    async void OpenUpdateWindow()
+    {
+        if (_release == null || OwnedWindows.Count > 0) return;
+
+        var window = new UpdateWindow(this, _release, CurrentVersion, _updateError);
+        if (window.ShowDialog() == true) await InstallUpdateAsync(_release);
+    }
+
+    /// <summary>
+    /// Swaps the downloaded file in and hands over to the new copy. The settings are saved
+    /// and the port is closed first, because the new copy reads the one and opens the other
+    /// on its way up. If the new copy does not report in, the old file is back in place by
+    /// the time HandOffAsync returns, and this copy simply starts its output again.
+    /// </summary>
+    async System.Threading.Tasks.Task InstallUpdateAsync(Release release)
+    {
+        string version = release.Version.ToString(3);
+
+        string? error = Updater.Swap();
+        if (error == null)
+        {
+            ShowUpdateCard(string.Format(Loc.T("update.restarting"), version));
+            UpdateButton.IsEnabled = false;
+            UpdateClose.IsEnabled = false;
+
+            ProbeLog.Log(Loc.P("обновление", "update"),
+                Loc.P($"переход на {version}", $"moving to {version}"));
+            SaveOnExit();
+            _overlay?.Close();
+            _engine.Stop();
+
+            bool minimized = !IsVisible || WindowState == WindowState.Minimized;
+            error = await Updater.HandOffAsync(minimized);
+            if (error == null)
+            {
+                // без этого значок висит в трее, пока над ним не проведут мышью
+                if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
+                Environment.Exit(0);
+                return;
+            }
+
+            UpdateButton.IsEnabled = true;
+            UpdateClose.IsEnabled = true;
+            Restart();
+            ApplyPowerState(_power.State);
+            error = string.Format(Loc.T("update.failed.start"), version, error);
+        }
+
+        _updateError = error;
+        ShowUpdateCard(error, warn: true);
+        UpdateCard.Visibility = Visibility.Visible;
     }
 
     // ---- preview ------------------------------------------------------------

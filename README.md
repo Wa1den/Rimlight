@@ -1,5 +1,7 @@
 # Rimlight
 
+**[Скачать последнюю версию](https://github.com/Wa1den/Rimlight/releases/latest)**
+
 Фоновая подсветка монитора для Windows. Программа захватывает изображение экрана,
 усредняет цвет по зонам вдоль его краёв и отправляет результат на адресную светодиодную
 ленту за монитором. Цвета на ленте повторяют края экрана в играх, фильмах и на рабочем
@@ -285,6 +287,8 @@ MIT — см. [LICENSE](LICENSE).
 <a name="rimlight-english"></a>
 
 # Rimlight (English)
+
+**[Download the latest version](https://github.com/Wa1den/Rimlight/releases/latest)**
 
 Screen-driven ambient lighting for Windows. The program captures the screen, averages
 colours over zones along its edges and sends the result to an addressable LED strip behind

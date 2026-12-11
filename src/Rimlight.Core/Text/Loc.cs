@@ -20,7 +20,7 @@ public static class Loc
     /// silently shadowed newly reworded labels, so a mismatched version rewrites it. Only
     /// the two built-in files are rewritten; added languages are left alone.
     /// </summary>
-    const string Version = "47";
+    const string Version = "48";
 
     /// <summary>
     /// Bookkeeping entries rather than translated text: the version a file was written
@@ -258,8 +258,21 @@ public static class Loc
         ["about.text2"] = "Захват экрана выполняется методами Desktop Duplication, Windows Graphics Capture и GDI с автоматическим переключением, если текущий метод перестаёт выдавать кадры. Кадры могут передаваться модулю подсветки корпуса.",
         ["about.updates"] = "Проверять обновления при запуске",
         ["update.available"] = "Вышла версия {0}.",
-        ["update.open"] = "Открыть страницу релиза",
+        ["update.details"] = "Обновить…",
+        ["update.title"] = "Rimlight {0}",
+        ["update.install"] = "Установить и перезапустить",
+        ["update.open"] = "Открыть на GitHub",
+        ["update.close"] = "Закрыть",
         ["update.hide"] = "Скрыть до следующего запуска",
+        ["update.nonotes"] = "К релизу нет описания.",
+        ["update.downloading"] = "Скачивание: {0:0.0} из {1:0.0} МБ",
+        ["update.restarting"] = "Запуск версии {0}…",
+        ["update.manual.asset"] = "В релизе нет файла программы с контрольной суммой, установить его можно только вручную со страницы релиза.",
+        ["update.manual.folder"] = "В папку программы нельзя писать, поэтому установить можно только вручную со страницы релиза.",
+        ["update.failed.download"] = "Скачать не удалось: {0}",
+        ["update.failed.hash"] = "Скачанный файл не совпал с контрольной суммой релиза и удалён.",
+        ["update.failed.swap"] = "Не удалось заменить файл программы: {0}",
+        ["update.failed.start"] = "Версия {0} не запустилась, работает прежняя: {1}.",
         ["about.repo"] = "Репозиторий проекта:",
         ["about.firmware"] = "Прошивка для Arduino и исходная задумка:",
         ["about.firmware.awa"] = "Прошивка для плат на RP2040:",
@@ -519,8 +532,21 @@ public static class Loc
         ["about.text2"] = "Screen capture uses Desktop Duplication, Windows Graphics Capture and GDI, switching automatically when the current method stops delivering frames. Frames can be shared with the case lighting module.",
         ["about.updates"] = "Check for updates at startup",
         ["update.available"] = "Version {0} has been released.",
-        ["update.open"] = "Open the release page",
+        ["update.details"] = "Update…",
+        ["update.title"] = "Rimlight {0}",
+        ["update.install"] = "Install and restart",
+        ["update.open"] = "Open on GitHub",
+        ["update.close"] = "Close",
         ["update.hide"] = "Hide until the next start",
+        ["update.nonotes"] = "The release has no description.",
+        ["update.downloading"] = "Downloading: {0:0.0} of {1:0.0} MB",
+        ["update.restarting"] = "Starting version {0}…",
+        ["update.manual.asset"] = "The release has no program file with a checksum, so it can only be installed by hand from the release page.",
+        ["update.manual.folder"] = "The program folder cannot be written to, so the update can only be installed by hand from the release page.",
+        ["update.failed.download"] = "Download failed: {0}",
+        ["update.failed.hash"] = "The downloaded file did not match the release checksum and was deleted.",
+        ["update.failed.swap"] = "Could not replace the program file: {0}",
+        ["update.failed.start"] = "Version {0} did not start, the previous one is running: {1}.",
         ["about.repo"] = "Project repository:",
         ["about.firmware"] = "Arduino firmware and the original idea:",
         ["about.firmware.awa"] = "Firmware for RP2040 boards:",

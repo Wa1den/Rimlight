@@ -114,6 +114,8 @@
                                 FontFamily="{StaticResource Icons}" FontSize="10" Content="&#xE711;"
                                 Padding="6,2" Margin="8,0,0,0" VerticalAlignment="Top"
                                 Background="Transparent" BorderThickness="0"/>
+                        <Button x:Name="UpdateButton" DockPanel.Dock="Right" Padding="12,4"
+                                Margin="8,0,0,0" VerticalAlignment="Center"/>
                         <TextBlock x:Name="UpdateText" FontSize="12" TextWrapping="Wrap"
                                    VerticalAlignment="Center"/>
                     </DockPanel>
